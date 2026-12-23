@@ -1,0 +1,30 @@
+name: wrapped_story_video
+description: "Video slides for wrapped_story: plays network, asset and file videos with video_player, in step with the story's pause, mute, buffering and slide length."
+version: 0.1.0
+homepage: https://github.com/bibekmsd/wrapped_story_video
+repository: https://github.com/bibekmsd/wrapped_story_video
+issue_tracker: https://github.com/bibekmsd/wrapped_story_video/issues
+documentation: https://pub.dev/documentation/wrapped_story_video/latest/
+topics:
+  - video
+  - stories
+  - video-player
+  - animation
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # 2.14.1 needs Flutter 3.44; older releases keep Flutter 3.32 working.
+  video_player: ">=2.9.5 <3.0.0"
+  wrapped_story: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # For a fake player in tests; already used by video_player.
+  video_player_platform_interface: ">=6.2.0 <7.0.0"

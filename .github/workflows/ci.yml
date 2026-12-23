@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      core-from-pub:
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    name: Test (Flutter ${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lowest supported version (pubspec: flutter >=3.32.0) and latest.
+        flutter: ['3.32.0', 'stable']
+    steps:
+      - uses: actions/checkout@v4
+      # Test against the core's main branch through a local override, until
+      # (and while) this package needs unreleased core API. Release checks
+      # (publish.yml) set core-from-pub and use pub.dev. The checkout is in
+      # .gitignore, so it stays out of the published archive.
+      - name: Check out core
+        if: ${{ !inputs.core-from-pub }}
+        uses: actions/checkout@v4
+        with:
+          repository: bibekmsd/wrapped_story
+          path: core
+      - name: Use core checkout
+        if: ${{ !inputs.core-from-pub }}
+        run: |
+          printf 'dependency_overrides:\n  wrapped_story:\n    path: core\n' > pubspec_overrides.yaml
+          printf 'dependency_overrides:\n  wrapped_story:\n    path: ../core\n  wrapped_story_video:\n    path: ../\n' > example/pubspec_overrides.yaml
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter != 'stable' && matrix.flutter || '' }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Format
+        if: matrix.flutter == 'stable'
+        run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
+      - run: flutter analyze --fatal-infos --fatal-warnings lib
+      - run: flutter analyze --no-fatal-infos --fatal-warnings lib test
+      - run: flutter test
+      - name: Lowest dependency versions
+        run: |
+          flutter pub downgrade
+          flutter analyze --fatal-warnings lib
+          flutter test
+          flutter pub upgrade
+      - name: Example
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --fatal-warnings
+          flutter test
+      - name: Web build (Wasm)
+        if: matrix.flutter == 'stable'
+        working-directory: example
+        run: flutter build web --wasm
+      - name: Publish dry run
+        if: matrix.flutter == 'stable' && inputs.core-from-pub
+        run: flutter pub publish --dry-run
